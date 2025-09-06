@@ -1,10 +1,9 @@
-import activation_functions.ActivationFunction;
-import activation_functions.ReLU;
-import activation_functions.Sigmoid;
+import activation_functions.*;
 import layers.Layer;
 import layers.NeuronType;
 import org.nd4j.linalg.api.ndarray.INDArray;
 
+import java.util.Arrays;
 import java.util.Vector;
 
 public class CNN {
@@ -18,7 +17,7 @@ public class CNN {
     CNN(int nrInputs, int nrOutputs, int nrLayers,int[] sizeOfLayers) {
         layers=new Vector<>();
         this.hidenFunction=new ReLU();
-        this.outputFunction=new Sigmoid();
+        this.outputFunction=new Liniar();
         this.nrInputs=nrInputs;
         this.nrOutputs=nrOutputs;
         this.nrLayers=nrLayers;
@@ -57,5 +56,8 @@ public class CNN {
         this.backward(targets);
         this.update(learningRate);
     }
-
+    public float[] getPrediction(float[] inputs){
+        this.forward(inputs);
+        return layers.getLast().getZ().toFloatVector();
+    }
 }
