@@ -1,30 +1,61 @@
+import activation_functions.ActivationFunction;
+import activation_functions.ReLU;
+import activation_functions.Sigmoid;
 import layers.Layer;
 import layers.NeuronType;
+import org.nd4j.linalg.api.ndarray.INDArray;
 
 import java.util.Vector;
 
 public class CNN {
+    int nrInputs;
+    int nrOutputs;
+    int nrLayers;
     Vector<Layer> layers;
+    ActivationFunction hidenFunction;
+    ActivationFunction outputFunction;
 
-
-    CNN(Vector<Integer> sizeOfLayers,int numInputs,int numOutputs) {
+    CNN(int nrInputs, int nrOutputs, int nrLayers,int[] sizeOfLayers) {
         layers=new Vector<>();
-        layers.add(new Layer(numInputs,sizeOfLayers.get(0), NeuronType.Input));
-        for(int i = 0; i < sizeOfLayers.size(); i++){
-            if(i==sizeOfLayers.size()-1){
-                layers.add(new Layer(sizeOfLayers.get(i),numOutputs,NeuronType.Hidden));
+        this.hidenFunction=new ReLU();
+        this.outputFunction=new Sigmoid();
+        this.nrInputs=nrInputs;
+        this.nrOutputs=nrOutputs;
+        this.nrLayers=nrLayers;
+        layers.add(new Layer(nrInputs,nrInputs,NeuronType.Input,null));
+        for(int i=0;i<nrLayers;i++) {
+            int inputSize= (i==0)?nrInputs:sizeOfLayers[i-1];
+            layers.add(new Layer(inputSize,sizeOfLayers[i],NeuronType.Hidden,hidenFunction));
+        }
+        layers.add(new Layer(sizeOfLayers[nrLayers-1],nrOutputs,NeuronType.Output,outputFunction));
+    }
+
+    public void forward(float[] inputs){
+        layers.getFirst().load(inputs);
+        for(int i=1;i<layers.size();i++) {
+            layers.get(i).forward(layers.get(i-1).getZ());
+        }
+    }
+
+    public void backward(float[] targets){
+        INDArray dX=null;
+        for(int i=layers.size()-1;i>0;i--) {
+            if(i==layers.size()-1) {
+                dX=layers.get(i).backward(targets);
             }else{
-                layers.add(new Layer(sizeOfLayers.get(i),sizeOfLayers.get(i+1),NeuronType.Hidden));
+                dX=layers.get(i).backward(dX);
             }
         }
-        layers.add(new Layer(numOutputs,numOutputs, NeuronType.Output));
+    }
+    public void update(float learningRate){
+        for(int i=1;i<layers.size();i++) {
+            layers.get(i).update(learningRate);
+        }
+    }
+    public void trainOnce(float[] inputs, float[] targets,float learningRate){
+        this.forward(inputs);
+        this.backward(targets);
+        this.update(learningRate);
     }
 
-    public Vector<Float> forward(Vector<Float> inputs) {
-        layers.getFirst().load(inputs);
-        for(int i = 1; i < layers.size(); i++){
-            layers.get(i).forward(layers.get(i-1).getWeightMatrix(),layers.get(i-1).getValues());
-        }
-        return layers.getLast().getValues();
-    }
 }
